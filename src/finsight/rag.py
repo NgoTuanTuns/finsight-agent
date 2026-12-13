@@ -44,11 +44,13 @@ class NaiveRAG:
 
     def generate(self, question: str, chunks: list[dict]) -> tuple[str, float]:
         t0 = time.perf_counter()
-        SYSTEM_PROMPT = """You are a financial analyst. Answer the question concisely in 1-3 sentences "
+        SYSTEM_PROMPT = (
+            "You are a financial analyst. Answer the question concisely in 1-3 sentences "
             "using ONLY the provided context from SEC filings. "
             "State the direct answer first, then cite the document name and page number. "
             "Do not summarize irrelevant sources. "
-            "If the context does not contain enough information, state 'Insufficient evidence'."""
+            "If the context does not contain enough information, state 'Insufficient evidence'."
+        )
         context = self._build_context(chunks=chunks)
         user_prompt = f"Context:\n{context}\n\nQuestion: {question}\n/no_think"
         resp = self.client.chat.completions.create(
@@ -62,6 +64,8 @@ class NaiveRAG:
             ],
         )
         answer = (resp.choices[0].message.content or "").strip()
+        if "</think>" in answer:
+            answer = answer.split("</think>")[-1].strip()
         llm_ms = (time.perf_counter() - t0) * 1000
         return answer, llm_ms
 

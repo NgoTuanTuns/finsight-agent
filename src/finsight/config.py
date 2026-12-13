@@ -33,7 +33,7 @@ class LLMConfig(BaseModel):
     model: str
     temperature: float = Field(ge=0.0, le=2.0)
     api_key: str
-    max_tokens: int
+    max_tokens: int = Field(gt=0)
 
 
 class AppConfig(BaseModel):
