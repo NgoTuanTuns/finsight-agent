@@ -26,5 +26,6 @@ def run_indexing(config_path: str = "configs/naive_rag.yaml", recreate: bool = T
     Qdrantstore.ensure_collection(vector_size=len(vectors[0]), recreate=recreate)
     Qdrantstore.upsert_chunks(chunks, vectors)
 
+
 if __name__ == "__main__":
     run_indexing()

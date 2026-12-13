@@ -17,4 +17,4 @@ llm:
   model: "qwen3:4b"
   temperature: 0.0
   api_key: "ollama"
-  max_tokens: 512
+  max_tokens: 2048
