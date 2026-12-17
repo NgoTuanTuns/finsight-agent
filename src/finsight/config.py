@@ -11,6 +11,7 @@ class PathsConfig(BaseModel):
 
 class IngestionConfig(BaseModel):
     parser: str
+    chunker: str = "fixed"
     chunk_size: int = Field(gt=0)
     chunk_overlap: int = Field(ge=0)
 
@@ -25,6 +26,12 @@ class RetrievalConfig(BaseModel):
     qdrant_url: str
     collection_name: str
     embedding_model: str
+    sparse_model: str | None = None
+    use_hybrid: bool = False
+    use_metadata_filter: bool = False
+    prefetch_k: int = Field(default=20, gt=0)
+    use_reranker: bool = False
+    reranker_model: str | None = None
     top_k: int = Field(gt=0)
 
 
