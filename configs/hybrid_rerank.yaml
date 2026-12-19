@@ -18,7 +18,7 @@ retrieval:
   prefetch_k: 20
   top_k: 5
   use_reranker: true
-  reranker_model: "BAAI/bge-reranker-base"
+  reranker_model: "Xenova/ms-marco-MiniLM-L-6-v2"
 llm:
   base_url: "http://localhost:11434/v1"
   model: "qwen3:4b"
