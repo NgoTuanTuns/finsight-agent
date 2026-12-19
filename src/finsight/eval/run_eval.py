@@ -12,6 +12,7 @@ def run_evaluation(
     config_path: str = "configs/naive_rag.yaml",
     limit: int | None = None,
     judge_model: str = "qwen2.5:3b",
+    retrieval_only: bool = False,
 ):
     cfg = load_config(config_path)
 
@@ -24,19 +25,27 @@ def run_evaluation(
     judge_client = OpenAI(base_url=cfg.llm.base_url, api_key=cfg.llm.api_key)
     details: list[dict] = []
     for item in tqdm(dataset, desc="Evaluating"):
-        res = rag.query(item["question"])
-        r5 = recall_at_k(res.retrieved_chunks, item["evidence"], k=5)
-        mrr = mrr_at_k(res.retrieved_chunks, item["evidence"], k=5)
-        correct = judge_answer_llm(
-            judge_client, judge_model, item["question"], item["answer"], res.answer
-        )
-        total_s = (res.retrieve_ms + res.llm_ms) / 1000.0
+        if retrieval_only:
+            hits, retrieve_ms = rag.retrieve(item["question"])
+            pred_answer = ""
+            correct = False
+            total_s = retrieve_ms / 1000.0
+        else:
+            res = rag.query(item["question"])
+            hits = res.retrieved_chunks
+            pred_answer = res.answer
+            correct = judge_answer_llm(
+                judge_client, judge_model, item["question"], item["answer"], res.answer
+            )
+            total_s = (res.retrieve_ms + res.llm_ms) / 1000.0
+        r5 = recall_at_k(hits, item["evidence"], k=5)
+        mrr = mrr_at_k(hits, item["evidence"], k=5)
         details.append(
             {
                 "financebench_id": item["financebench_id"],
                 "question": item["question"],
                 "gold_answer": item["answer"],
-                "predict": res.answer,
+                "predict": pred_answer,
                 "recall_at_5": r5,
                 "mrr": mrr,
                 "correct": correct,
@@ -44,14 +53,13 @@ def run_evaluation(
                 "gold_pages": [
                     [e["doc_name"], e["evidence_page_num"]] for e in item["evidence"]
                 ],
-                "retrieved_pages": [
-                    [c["doc_name"], c["page"]] for c in res.retrieved_chunks
-                ],
+                "retrieved_pages": [[c["doc_name"], c["page"]] for c in hits],
             }
         )
 
     details_json = json.dumps(details, indent=4)
-    with open("data/eval/results_naive_rag.json", "w", encoding="utf-8") as file:
+    output_path = f"data/eval/results_{cfg.experiment_name}.json"
+    with open(output_path, "w", encoding="utf-8") as file:
         file.write(details_json)
 
     n = len(details)
@@ -70,4 +78,4 @@ def run_evaluation(
 
 
 if __name__ == "__main__":
-    run_evaluation(limit=None)
+    run_evaluation(config_path="configs/hybrid_rerank.yaml", retrieval_only=False)
